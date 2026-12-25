@@ -1,0 +1,19 @@
+product: android/app
+
+dependencies:
+  - //shared
+  - //asaneeFfi
+  - $libs.androidx.activity.compose
+
+settings:
+  compose: enabled
+  android:
+    namespace: com.krittakrub.asanee
+    applicationId: com.krittakrub.asanee
+    minSdk: 26
+    versionCode: 101
+    versionName: "2.0.1"
+    abiFilters: [ arm64-v8a, x86_64 ]
+    signing:
+      enabled: true
+      propertiesFile: keystore.properties
