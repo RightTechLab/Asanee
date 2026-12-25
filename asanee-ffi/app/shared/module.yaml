@@ -17,6 +17,8 @@ dependencies@android:
   - $libs.androidx.camera.lifecycle
   - $libs.androidx.camera.view
   - $libs.androidx.biometric
+  # Biometric brings 1.2.5, on which every permission request crashes the app.
+  - $libs.androidx.fragment
   - $libs.zxing.core
 
 test-dependencies@android:

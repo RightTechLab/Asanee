@@ -1,5 +1,9 @@
 package com.asanee.app
 
+import androidx.compose.ui.unit.max
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -330,9 +334,12 @@ private fun NavBar(app: AppState) {
         Icon(glyph, 26)
         Text(text, style = type(15, Bold, 1.4f))
     }
+    // The word under the round button hangs below the row. Android's three buttons would cover it, a gesture bar does not.
+    val buttons = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
+    val bottom = max(bottomSpace(32.dp), if (buttons > 0.dp) buttons + 16.dp else 0.dp)
     Column(Modifier.fillMaxWidth().background(Palette.Card), horizontalAlignment = Alignment.CenterHorizontally) {
         Line()
-        Row(Modifier.widthIn(max = PageWidth).padding(24.dp, 10.dp, 24.dp, bottomSpace(32.dp))) {
+        Row(Modifier.widthIn(max = PageWidth).padding(24.dp, 10.dp, 24.dp, bottom)) {
             Side(Glyph.Down, t("รับ", "Receive"), Modifier.weight(1f)) { app.openReceive() }
             Box(Modifier.width(88.dp).height(64.dp), Alignment.TopCenter) {
                 Column(
