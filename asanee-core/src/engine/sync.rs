@@ -79,7 +79,16 @@ impl Engine {
     pub fn look_for_income(&self) -> Result<Vec<Income>> {
         let mut found = Vec::new();
         for account in self.accounts()? {
-            found.extend(self.sync_for_news(&account).unwrap_or_default());
+            self.note(&format!("look: asking {}", account.host));
+            match self.sync_for_news(&account) {
+                Ok(news) => {
+                    // Without its credentials an account is not an error, only blind.
+                    let blind = self.store().account(&account.id).is_ok_and(|a| a.session_expired);
+                    self.note(&format!("look: {} new{}", news.len(), if blind { ", session expired" } else { "" }));
+                    found.extend(news);
+                }
+                Err(e) => self.note(&format!("look: failed, {e}")),
+            }
         }
         Ok(found)
     }
@@ -88,7 +97,13 @@ impl Engine {
     pub fn refresh_for_news(&self) -> Result<Vec<Income>> {
         match self.sync_for_news(&self.active()?) {
             Err(Error::SessionExpired) => Ok(vec![]),
-            news => news,
+            Ok(news) => {
+                if !news.is_empty() {
+                    self.note(&format!("app: {} new", news.len()));
+                }
+                Ok(news)
+            }
+            Err(e) => Err(e),
         }
     }
 

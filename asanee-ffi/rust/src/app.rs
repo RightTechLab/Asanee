@@ -101,6 +101,10 @@ impl Asanee {
     pub fn look_for_income(&self) -> Result<Vec<Income>> {
         Ok(self.engine.look_for_income()?.into_iter().map(Into::into).collect())
     }
+    /// Adds a line to the journal of the background search for income. Must not hold a credential or an amount.
+    pub fn note(&self, what: String) {
+        self.engine.note(&what)
+    }
     pub fn history(&self, filter: HistoryFilter) -> Result<History> {
         Ok(self.engine.history(&filter.into())?.into())
     }

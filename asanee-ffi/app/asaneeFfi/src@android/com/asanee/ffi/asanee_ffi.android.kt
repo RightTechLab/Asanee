@@ -1078,6 +1078,8 @@ internal typealias UniffiVTableCallbackInterfaceSecretStoreUniffiByValue = Uniff
 
 
 
+
+
 @Synchronized
 private fun findLibraryName(componentName: String): String {
     val libOverride = System.getProperty("uniffi.component.$componentName.libraryOverride")
@@ -1175,6 +1177,9 @@ internal object IntegrityCheckingUniffiLib : Library {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
         if (uniffi_asanee_ffi_checksum_method_asanee_move_sats() != 57623.toShort()) {
+            throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+        }
+        if (uniffi_asanee_ffi_checksum_method_asanee_note() != 30725.toShort()) {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
         if (uniffi_asanee_ffi_checksum_method_asanee_pay() != 21599.toShort()) {
@@ -1290,6 +1295,9 @@ internal object IntegrityCheckingUniffiLib : Library {
     ): Short
     @JvmStatic
     external fun uniffi_asanee_ffi_checksum_method_asanee_move_sats(
+    ): Short
+    @JvmStatic
+    external fun uniffi_asanee_ffi_checksum_method_asanee_note(
     ): Short
     @JvmStatic
     external fun uniffi_asanee_ffi_checksum_method_asanee_pay(
@@ -1487,6 +1495,12 @@ internal object UniffiLib : Library {
         `from`: RustBufferByValue,
         `to`: RustBufferByValue,
         `amount`: Long,
+        uniffiCallStatus: UniffiRustCallStatus,
+    ): Unit
+    @JvmStatic
+    external fun uniffi_asanee_ffi_fn_method_asanee_note(
+        `ptr`: Pointer?,
+        `what`: RustBufferByValue,
         uniffiCallStatus: UniffiRustCallStatus,
     ): Unit
     @JvmStatic
@@ -2508,6 +2522,21 @@ public actual open class Asanee: Disposable, AsaneeInterface {
                     FfiConverterString.lower(`from`),
                     FfiConverterString.lower(`to`),
                     FfiConverterLong.lower(`amount`),
+                    uniffiRustCallStatus,
+                )
+            }
+        }
+    }
+
+    /**
+     * Adds a line to the journal of the background search for income. Must not hold a credential or an amount.
+     */
+    public actual override fun `note`(`what`: kotlin.String) {
+        callWithPointer {
+            uniffiRustCall { uniffiRustCallStatus ->
+                UniffiLib.uniffi_asanee_ffi_fn_method_asanee_note(
+                    it,
+                    FfiConverterString.lower(`what`),
                     uniffiRustCallStatus,
                 )
             }

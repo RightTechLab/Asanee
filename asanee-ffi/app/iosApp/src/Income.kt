@@ -2,6 +2,11 @@ package com.asanee.ios
 
 import com.asanee.app.incomeNotice
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -13,6 +18,7 @@ import kotlinx.coroutines.withContext
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
 import platform.BackgroundTasks.BGTaskScheduler
 import platform.Foundation.NSDate
+import platform.Foundation.NSError
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSUUID
 import platform.Foundation.dateWithTimeIntervalSinceNow
@@ -41,11 +47,14 @@ private val scope = MainScope()
 fun watchForIncome() {
     BGTaskScheduler.sharedScheduler.registerForTaskWithIdentifier(TASK, usingQueue = null) { task ->
         if (task == null) return@registerForTaskWithIdentifier
+        core.note("woken by iOS")
         if (core.prefs().notify) askToBeWoken()
         var ended = false
         fun end(ok: Boolean) {
-            if (!ended) task.setTaskCompletedWithSuccess(ok)
+            if (ended) return
             ended = true
+            core.note("woken: done, ok=$ok")
+            task.setTaskCompletedWithSuccess(ok)
         }
         val look = scope.launch { end(look()) }
         task.expirationHandler = { scope.launch { look.cancel(); end(false) } }
@@ -60,7 +69,10 @@ fun watchForIncome() {
 private fun askToBeWoken() {
     val request = BGAppRefreshTaskRequest(TASK).apply { earliestBeginDate = NSDate.dateWithTimeIntervalSinceNow(SOONEST) }
     // Refused on a simulator, and where the user has turned background refresh off.
-    BGTaskScheduler.sharedScheduler.submitTaskRequest(request, null)
+    memScoped {
+        val error = alloc<ObjCObjectVar<NSError?>>()
+        if (!BGTaskScheduler.sharedScheduler.submitTaskRequest(request, error.ptr)) core.note("iOS will not wake the app: ${error.value?.localizedDescription}")
+    }
 }
 
 /** Someone who shows a QR and turns to another app is told when it is paid. */
@@ -73,11 +85,17 @@ private suspend fun lookAfterLeaving() {
         if (lease != UIBackgroundTaskInvalid) app.endBackgroundTask(lease)
         lease = UIBackgroundTaskInvalid
     }
-    lease = app.beginBackgroundTaskWithName("income") { release() }
+    // Written here, because iOS stops the app as soon as the lease is given back.
+    lease = app.beginBackgroundTaskWithName("income") { core.note("left: iOS took the time away"); release() }
+    core.note("left")
+    noteSettings()
     try {
         while (true) {
             delay(4_000)
-            if (lease == UIBackgroundTaskInvalid || app.backgroundTimeRemaining < LAST_LOOK) return
+            if (lease == UIBackgroundTaskInvalid) return
+            val time = app.backgroundTimeRemaining
+            core.note("left: ${time.toInt()} s remain")
+            if (time < LAST_LOOK) return
             look()
         }
     } finally {
@@ -85,13 +103,20 @@ private suspend fun lookAfterLeaving() {
     }
 }
 
+/** Statuses in Apple's numbers: permission 2 is granted, and 1 means off, 2 on for the ways to show a notice. */
+private fun noteSettings() = UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { s ->
+    if (s != null) core.note("notices: permission ${s.authorizationStatus}, banner ${s.alertSetting}, lock screen ${s.lockScreenSetting}, list ${s.notificationCenterSetting}")
+}
+
 private suspend fun look(): Boolean {
-    val notice = withContext(Dispatchers.IO) { runCatching { incomeNotice(core) } }.getOrElse { return false } ?: return true
+    val notice = withContext(Dispatchers.IO) { runCatching { incomeNotice(core) } }.getOrElse { core.note("look: broke, $it"); return false } ?: return true
     val content = UNMutableNotificationContent().apply {
         setTitle(notice.title)
         setBody(notice.text)
         setSound(UNNotificationSound.defaultSound)
     }
-    UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(UNNotificationRequest.requestWithIdentifier(NSUUID().UUIDString, content, null), null)
+    UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(UNNotificationRequest.requestWithIdentifier(NSUUID().UUIDString, content, null)) { error ->
+        core.note(if (error == null) "notice: iOS took it" else "notice: iOS refused it, ${error.localizedDescription}")
+    }
     return true
 }

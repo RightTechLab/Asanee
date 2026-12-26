@@ -35,7 +35,12 @@ class IncomeJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         thread {
             // Unreachable now is no reason to hurry: the next run looks again.
-            runCatching { incomeNotice(openCore(this))?.let(::show) }
+            runCatching {
+                val core = openCore(this)
+                core.note("woken by Android")
+                runCatching { incomeNotice(core)?.let { show(it); core.note("notice: shown, allowed=${getSystemService(NotificationManager::class.java).areNotificationsEnabled()}") } }
+                    .onFailure { core.note("look: broke, $it") }
+            }
             jobFinished(params, false)
         }
         return true

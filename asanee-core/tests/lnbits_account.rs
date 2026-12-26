@@ -354,3 +354,95 @@ fn a_pocket_with_an_open_invoice_is_not_deleted() {
     phone.pass(3_700);
     app.delete_pocket("wallet2").unwrap();
 }
+
+fn wallet_names(server: &FakeLnbits) -> Vec<String> {
+    server.with(|s| s.wallets.iter().skip(3).map(|w| w.name.clone()).collect())
+}
+
+#[test]
+fn a_wallet_whose_answer_was_lost_is_used_by_the_next_try() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    server.with(|s| s.lose = vec!["POST /api/v1/wallet"]);
+    assert!(matches!(app.create_pocket(draft("Food", None)), Err(Error::Unreachable(_))));
+    assert_eq!(wallet_names(&server), ["Food"]);
+
+    server.with(|s| s.lose.clear());
+    drop(app);
+    let app = phone.open();
+    let made = app.create_pocket(draft("Meals", Some("meals"))).unwrap();
+    assert_eq!(wallet_names(&server), ["Meals"], "the wallet that was made, under the name asked for now");
+    assert!(app.make_invoice(&made.id, 10).is_ok(), "the app holds its key");
+    app.create_pocket(draft("Meals", None)).unwrap();
+    assert_eq!(wallet_names(&server), ["Meals", "Meals"], "a second pocket of the same name is a wallet of its own");
+}
+
+#[test]
+fn a_wallet_left_with_its_address_is_used_with_it() {
+    for (name, links) in [(Some("food"), vec!["food"]), (Some("lunch"), vec!["lunch"]), (None, vec![])] {
+        let (server, phone) = (FakeLnbits::new(), Phone::new());
+        let app = phone.open();
+        connected(&app, &server);
+        server.with(|s| (s.lose, s.cut) = (vec!["POST /lnurlp"], vec!["GET /lnurlp", "DELETE /api/v1/wallet"]));
+        assert!(app.create_pocket(draft("Food", Some("food"))).is_err());
+        server.with(|s| (s.lose, s.cut) = (vec![], vec![]));
+        app.create_pocket(draft("Food", name)).unwrap();
+        assert_eq!(wallet_names(&server), ["Food"]);
+        assert_eq!(server.with(|s| s.links.iter().map(|l| l.2.clone()).collect::<Vec<_>>()), links);
+    }
+}
+
+#[test]
+fn only_the_lost_wallet_is_taken_over() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    server.with(|s| s.add_wallet("Food", 0));
+    server.with(|s| s.cut = vec!["POST /api/v1/wallet"]);
+    assert!(app.create_pocket(draft("Food", None)).is_err());
+    server.with(|s| {
+        s.cut.clear();
+        s.add_wallet("Food", 5);
+        s.add_wallet("Other", 0);
+    });
+    let made = app.create_pocket(draft("Food", None)).unwrap();
+    assert_eq!(wallet_names(&server), ["Food", "Food", "Other", "Food"], "an older one, one with money and one of another name stay as they are");
+    assert_eq!(server.with(|s| s.wallets.last().unwrap().id.clone()), made.id);
+}
+
+#[test]
+fn a_ledger_of_the_first_version_is_brought_up_to_date() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    let before = app.snapshot().unwrap();
+    drop(app);
+    let db = rusqlite::Connection::open(&phone.path).unwrap();
+    db.execute_batch("DROP TABLE wallet_attempt; DROP TABLE journal; PRAGMA user_version = 1;").unwrap();
+    drop(db);
+    let app = phone.open();
+    assert_eq!(app.snapshot().unwrap(), before);
+    app.create_pocket(draft("Food", None)).unwrap();
+}
+
+#[test]
+fn the_journal_tells_what_a_look_did() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    app.look_for_income().unwrap();
+    server.with(|s| s.cut = vec!["GET /api/v1/payments"]);
+    assert_eq!(app.look_for_income(), Ok(vec![]));
+    let db = rusqlite::Connection::open(&phone.path).unwrap();
+    let lines = || -> Vec<String> { db.prepare("SELECT what FROM journal ORDER BY id").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect() };
+    let host = server.url().replace("http://", "");
+    assert_eq!(lines(), [format!("look: asking {host}"), "look: 0 new".into(), format!("look: asking {host}"), format!("look: failed, cannot reach {host}")]);
+    server.with(|s| (s.cut, s.tokens) = (vec![], vec![]));
+    app.look_for_income().unwrap();
+    assert_eq!(lines().last().unwrap(), "look: 0 new, session expired");
+    for _ in 0..1_005 {
+        app.note("x");
+    }
+    assert_eq!(lines().len(), 1_000);
+}

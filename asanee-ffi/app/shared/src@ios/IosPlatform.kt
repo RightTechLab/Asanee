@@ -70,6 +70,7 @@ import kotlin.coroutines.resume
 
 @OptIn(ExperimentalForeignApi::class)
 class IosPlatform : Platform {
+    override val closingStopsNotices = true
     override val reduceMotion get() = UIAccessibilityIsReduceMotionEnabled()
     private var asking = false
 

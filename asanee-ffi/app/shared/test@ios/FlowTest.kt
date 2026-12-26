@@ -633,6 +633,7 @@ class FlowTest {
         platform.noticesAllowed = true
         tap("แจ้งเมื่อเงินเข้า")
         lacks("เครื่องนี้ปิดการแจ้งเตือนของอัสนีไว้")
+        sees("ถ้าปัดแอปทิ้งจะไม่แจ้งจนกว่าจะเปิดใหม่")
         assertTrue(core.stored.notify && platform.watching)
         tap("แจ้งเมื่อเงินเข้า")
         assertFalse(core.stored.notify || platform.watching)

@@ -207,6 +207,8 @@ RustBuffer uniffi_asanee_ffi_fn_method_asanee_make_invoice(void * ptr, RustBuffe
 );
 void uniffi_asanee_ffi_fn_method_asanee_move_sats(void * ptr, RustBuffer from, RustBuffer to, int64_t amount, UniffiRustCallStatus *_Nonnull out_status
 );
+void uniffi_asanee_ffi_fn_method_asanee_note(void * ptr, RustBuffer what, UniffiRustCallStatus *_Nonnull out_status
+);
 RustBuffer uniffi_asanee_ffi_fn_method_asanee_pay(void * ptr, RustBuffer ticket, int64_t amount, RustBuffer pocketId, UniffiRustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_asanee_ffi_fn_method_asanee_prefs(void * ptr, UniffiRustCallStatus *_Nonnull out_status
@@ -420,6 +422,9 @@ int16_t uniffi_asanee_ffi_checksum_method_asanee_make_invoice(void
     
 );
 int16_t uniffi_asanee_ffi_checksum_method_asanee_move_sats(void
+    
+);
+int16_t uniffi_asanee_ffi_checksum_method_asanee_note(void
     
 );
 int16_t uniffi_asanee_ffi_checksum_method_asanee_pay(void

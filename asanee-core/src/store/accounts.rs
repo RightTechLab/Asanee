@@ -72,6 +72,13 @@ fn read_account(r: &Row) -> rusqlite::Result<Account> {
     })
 }
 
+/// A wallet that was asked for, and the ids of those there were before.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WalletAttempt {
+    pub name: String,
+    pub known: Vec<String>,
+}
+
 pub(super) fn bump_epoch(conn: &Connection, account: &str) -> Result<()> {
     conn.execute("UPDATE account SET epoch = epoch + 1 WHERE id = ?1", [account])?;
     Ok(())
@@ -247,8 +254,24 @@ impl Store {
         self.pockets(account)?.into_iter().find(|p| p.id == id).ok_or(Error::Unsupported("no such pocket"))
     }
 
+    /// Also ends the attempt to make its wallet.
     pub fn add_pocket(&mut self, account: &str, pocket: &Pocket) -> Result<()> {
-        insert_pocket(&self.conn, account, pocket)?;
+        let tx = self.conn.transaction()?;
+        insert_pocket(&tx, account, pocket)?;
+        tx.execute("DELETE FROM wallet_attempt WHERE account = ?1", [account])?;
+        Ok(tx.commit()?)
+    }
+
+    pub fn wallet_attempt(&self, account: &str) -> Result<Option<WalletAttempt>> {
+        let read = |r: &Row| Ok(WalletAttempt { name: r.get("name")?, known: r.get::<_, String>("known")?.split(' ').map(str::to_string).collect() });
+        Ok(self.conn.query_row("SELECT * FROM wallet_attempt WHERE account = ?1", [account], read).optional()?)
+    }
+
+    pub fn set_wallet_attempt(&mut self, account: &str, attempt: &WalletAttempt) -> Result<()> {
+        self.conn.execute(
+            "INSERT OR REPLACE INTO wallet_attempt (account, name, known) VALUES (?1, ?2, ?3)",
+            (account, &attempt.name, attempt.known.join(" ")),
+        )?;
         Ok(())
     }
 

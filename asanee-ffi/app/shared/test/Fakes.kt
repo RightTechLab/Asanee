@@ -152,6 +152,7 @@ class FakeCore(vararg start: Book) : AsaneeInterface {
     }
     override fun refresh(): List<Income> { call("refresh"); return income.also { income = emptyList() } }
     override fun lookForIncome(): List<Income> { call("lookForIncome"); return income }
+    override fun note(what: String) = Unit
     override fun btcThb(): Double { call("btcThb"); return rate }
 
     override fun checkAddressName(name: String): AddressCheck {
@@ -239,6 +240,7 @@ class FakeCore(vararg start: Book) : AsaneeInterface {
 
 class FakePlatform : Platform {
     override val reduceMotion = true
+    override var closingStopsNotices = true
     var auth = Auth.Passed
     var asked = 0
     /** Keeps the prompt open until completed. */

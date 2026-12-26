@@ -35,6 +35,9 @@ interface Platform {
     /** Whether notices may be shown, asking the user if nobody has yet. */
     suspend fun allowNotices(): Boolean
 
+    /** Whether swiping the app away ends the looking for income until it is opened again. */
+    val closingStopsNotices: Boolean
+
     /** Looks for income while the app is closed, as often as the system lets it. */
     fun watchIncome(on: Boolean)
 

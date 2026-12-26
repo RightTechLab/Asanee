@@ -1,11 +1,12 @@
 //! Pockets, moves between them, and receiving into them.
 
 use super::{Engine, PayOutcome, token_key, wallet_key};
-use crate::lnbits::Lnbits;
+use crate::lnbits::{Lnbits, RemoteWallet};
 use crate::lnurl;
 use crate::money::{MAX_SATS, Msat};
 use crate::secret::Secret;
-use crate::store::{Account, Backend, IssuedInvoice, LOOSE, NewPayment, Pocket};
+use crate::store::{Account, Backend, IssuedInvoice, LOOSE, NewPayment, Pocket, WalletAttempt};
+use crate::text::plain;
 use crate::{Error, Result, random_id};
 
 /// Seconds. Short, so a move that never arrived is settled as failed soon.
@@ -83,8 +84,18 @@ impl Engine {
         }
         if account.backend == Backend::Lnbits {
             let wallet = self.as_owner(&account, |api, token| {
-                let wallet = api.create_wallet(token, &pocket.name)?;
+                let (wallet, addresses) = match self.lost_wallet(&account, api, token, &pocket.name)? {
+                    Some(lost) => {
+                        let addresses = if account.address_domain.is_some() { api.addresses(&lost.key)? } else { vec![] };
+                        (lost, addresses)
+                    }
+                    None => (api.create_wallet(token, &pocket.name)?, vec![]),
+                };
+                for (_, old) in addresses.iter().filter(|(_, name)| Some(name) != pocket.address_name.as_ref()) {
+                    api.delete_address(&wallet.key, old)?;
+                }
                 if let Some(name) = &pocket.address_name
+                    && !addresses.iter().any(|(_, has)| has == name)
                     && let Err(e) = api.create_address(&wallet.key, &wallet.id, name)
                 {
                     // A lost answer may hide an address that was made and would keep the name.
@@ -99,6 +110,36 @@ impl Engine {
         }
         self.store().add_pocket(&account.id, &pocket)?;
         Ok(pocket)
+    }
+
+    /// The wallet of an earlier attempt whose answer never came, so that trying again does not make a second one.
+    /// Without one, writes down the attempt that is about to start.
+    fn lost_wallet(&self, account: &Account, api: &Lnbits, token: &Secret, name: &str) -> Result<Option<RemoteWallet>> {
+        let wallets = api.wallets(token)?;
+        let (attempt, pockets) = {
+            let store = self.store();
+            (store.wallet_attempt(&account.id)?, store.pockets(&account.id)?)
+        };
+        if let Some(mut attempt) = attempt {
+            // By either name: the answer to the renaming below can get lost too.
+            let ours = |w: &&RemoteWallet| {
+                (w.name == plain(&attempt.name) || w.name == plain(name))
+                    && w.balance == Msat::ZERO
+                    && !attempt.known.contains(&w.id)
+                    && !pockets.iter().any(|p| p.id == w.id)
+            };
+            if let Some(lost) = wallets.iter().find(ours) {
+                if attempt.name != name {
+                    api.rename_wallet(&lost.key, name)?;
+                    attempt.name = name.into();
+                    self.store().set_wallet_attempt(&account.id, &attempt)?;
+                }
+                return Ok(Some(lost.clone()));
+            }
+        }
+        let known = wallets.into_iter().map(|w| w.id).collect();
+        self.store().set_wallet_attempt(&account.id, &WalletAttempt { name: name.into(), known })?;
+        Ok(None)
     }
 
     pub fn update_pocket(&self, id: &str, draft: PocketDraft) -> Result<Pocket> {
@@ -251,6 +292,7 @@ impl Engine {
         let paid = self.noting_expiry(&account, asked)?;
         if paid {
             self.store().credit(&account.id, &invoice, self.now())?;
+            self.note("invoice on screen: paid");
         }
         Ok(paid)
     }

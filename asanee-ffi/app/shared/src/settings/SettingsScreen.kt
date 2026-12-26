@@ -62,7 +62,11 @@ fun SettingsScreen(app: AppState) {
                 Text(t("เครื่องนี้ปิดการแจ้งเตือนของอัสนีไว้ เปิดในตั้งค่าเครื่องก่อน", "This phone blocks notifications from Asanee. Allow them in its settings first."), color = Palette.Warn, style = type(14))
                 AppButton(t("เปิดตั้งค่าเครื่อง", "Open settings"), kind = ButtonKind.Outline, height = 48, size = 15, onClick = app.platform::openAppSettings)
             } else {
-                Text(t("มือถือเป็นคนเลือกเวลาเช็ก จึงอาจแจ้งช้ากว่าตอนเงินเข้าจริง", "Your phone decides when to check, so this can come later than the money."), color = Palette.Dim, style = type(14))
+                val limits = if (app.platform.closingStopsNotices) t(
+                    "แจ้งทันทีได้แค่ราวครึ่งนาทีหลังออกจากแอป หลังจากนั้นอาจช้าเป็นชั่วโมง ถ้าปัดแอปทิ้งจะไม่แจ้งจนกว่าจะเปิดใหม่",
+                    "Prompt only for about half a minute after you leave the app. After that it can take hours. If you swipe the app away, nothing comes until you open it again.",
+                ) else t("มือถือเป็นคนเลือกเวลาเช็ก จึงอาจแจ้งช้ากว่าตอนเงินเข้าจริง", "Your phone decides when to check, so this can come later than the money.")
+                Text(limits, color = Palette.Dim, style = type(14))
             }
         }
         Section(t("ความปลอดภัย", "Security")) {

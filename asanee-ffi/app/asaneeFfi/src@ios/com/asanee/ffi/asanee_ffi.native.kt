@@ -1356,6 +1356,8 @@ internal val UniffiVTableCallbackInterfaceSecretStoreUniffiByValue.`uniffiFree`:
 
 
 
+
+
 internal object UniffiLib {
     init {
             uniffiCallbackInterfaceSecretStore.register(this)
@@ -1554,6 +1556,15 @@ internal object UniffiLib {
         `from`,
         `to`,
         `amount`,
+        uniffiCallStatus,
+    )
+    fun uniffi_asanee_ffi_fn_method_asanee_note(
+        `ptr`: Pointer?,
+        `what`: RustBufferByValue,
+        uniffiCallStatus: UniffiRustCallStatus,
+    ): Unit = asanee_ffi.cinterop.uniffi_asanee_ffi_fn_method_asanee_note(
+        `ptr`,
+        `what`,
         uniffiCallStatus,
     )
     fun uniffi_asanee_ffi_fn_method_asanee_pay(
@@ -2172,6 +2183,9 @@ internal object UniffiLib {
     )
     fun uniffi_asanee_ffi_checksum_method_asanee_move_sats(
     ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_move_sats(
+    )
+    fun uniffi_asanee_ffi_checksum_method_asanee_note(
+    ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_note(
     )
     fun uniffi_asanee_ffi_checksum_method_asanee_pay(
     ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_pay(
@@ -2840,6 +2854,21 @@ public actual open class Asanee: Disposable, AsaneeInterface {
                     FfiConverterString.lower(`from`),
                     FfiConverterString.lower(`to`),
                     FfiConverterLong.lower(`amount`),
+                    uniffiRustCallStatus,
+                )
+            }
+        }
+    }
+
+    /**
+     * Adds a line to the journal of the background search for income. Must not hold a credential or an amount.
+     */
+    public actual override fun `note`(`what`: kotlin.String) {
+        callWithPointer {
+            uniffiRustCall { uniffiRustCallStatus ->
+                UniffiLib.uniffi_asanee_ffi_fn_method_asanee_note(
+                    it,
+                    FfiConverterString.lower(`what`),
                     uniffiRustCallStatus,
                 )
             }

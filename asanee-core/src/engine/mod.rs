@@ -152,6 +152,12 @@ impl Engine {
         result
     }
 
+    /// Adds a line to the journal, which tells afterwards what happened in the background. Must not hold a credential.
+    pub fn note(&self, what: &str) {
+        // The journal is worth less than whatever it tells about.
+        let _ = self.store().note(self.now(), what);
+    }
+
     pub fn accounts(&self) -> Result<Vec<Account>> {
         self.store().accounts()
     }

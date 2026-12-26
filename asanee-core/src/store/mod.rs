@@ -12,7 +12,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
-pub use accounts::{Account, Backend, Pocket, Snapshot};
+pub use accounts::{Account, Backend, Pocket, Snapshot, WalletAttempt};
 pub use history::{History, HistoryFilter};
 pub use payments::{IssuedInvoice, NewPayment, Tx, TxKind, TxState};
 
@@ -21,7 +21,9 @@ use crate::{Error, Result};
 /// The pocket id of money that is in no pocket.
 pub const LOOSE: &str = "loose";
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
+/// Lines the journal keeps: some days of looking.
+const JOURNAL_LINES: i64 = 1_000;
 
 pub struct Store {
     conn: Connection,
@@ -38,12 +40,21 @@ impl Store {
         let tx = conn.transaction()?;
         if version < 1 {
             tx.execute_batch(include_str!("schema.sql"))?;
-            tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         }
+        if version < 2 {
+            tx.execute_batch(include_str!("schema_2.sql"))?;
+        }
+        tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         // The app died while sending, so the payment may have left.
         tx.execute("UPDATE tx SET state = 'checking' WHERE state = 'reserved'", [])?;
         tx.commit()?;
         Ok(Store { conn })
+    }
+
+    pub fn note(&mut self, at: i64, what: &str) -> Result<()> {
+        self.conn.execute("INSERT INTO journal (at, what) VALUES (?1, ?2)", (at, what))?;
+        self.conn.execute("DELETE FROM journal WHERE id <= ?1", [self.conn.last_insert_rowid() - JOURNAL_LINES])?;
+        Ok(())
     }
 
     pub fn pref(&self, key: &str) -> Result<Option<i64>> {

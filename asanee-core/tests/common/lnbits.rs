@@ -73,6 +73,10 @@ pub struct State {
     /// Each wallet reports this instead.
     pub claims: Option<i64>,
     pub slow_list: Duration,
+    /// Requests, by how they start, that are done but whose answer gets lost.
+    pub lose: Vec<&'static str>,
+    /// Requests, by how they start, that never arrive.
+    pub cut: Vec<&'static str>,
     next: u32,
     reply: (usize, Value),
 }
@@ -106,6 +110,16 @@ impl State {
         let created = format!("2026-01-{n:02}T00:00:00+00:00");
         self.wallets.push(Wallet { id: id.clone(), name: name.into(), key: format!("adminkey-{n}-secret"), created, funded: sats * 1_000 });
         id
+    }
+
+    fn answer(&mut self, method: &str, path: &str, headers: impl Fn(&str) -> String, body: Value) -> (usize, Value) {
+        let hit = |list: &[&str]| list.iter().any(|start| format!("{method} {path}").starts_with(start));
+        if hit(&self.cut) {
+            return (502, Value::Null);
+        }
+        let lost = hit(&self.lose);
+        let answer = self.handle(method, path, headers, body);
+        if lost { (502, Value::Null) } else { answer }
     }
 
     fn handle(&mut self, method: &str, path: &str, headers: impl Fn(&str) -> String, body: Value) -> (usize, Value) {
@@ -321,6 +335,8 @@ impl FakeLnbits {
             keys_seen: vec![],
             claims: None,
             slow_list: Duration::ZERO,
+            lose: vec![],
+            cut: vec![],
             next: 0,
             reply: (200, Value::Null),
         };
@@ -340,7 +356,7 @@ impl FakeLnbits {
                     let header = |name: &str| r.header(name).first().map_or(String::new(), |v| v.to_str().unwrap().to_string());
                     let sent = serde_json::from_slice(r.body().unwrap()).unwrap_or(Value::Null);
                     let mut state = status.lock().unwrap();
-                    state.reply = state.handle(r.method(), r.path_and_query(), header, sent);
+                    state.reply = state.answer(r.method(), r.path_and_query(), header, sent);
                     state.reply.0
                 })
                 .with_body_from_request(move |_| body.lock().unwrap().reply.1.to_string().into_bytes())

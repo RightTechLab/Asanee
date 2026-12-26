@@ -212,6 +212,11 @@ public interface AsaneeInterface {
     public fun `moveSats`(`from`: kotlin.String, `to`: kotlin.String, `amount`: kotlin.Long)
     
     /**
+     * Adds a line to the journal of the background search for income. Must not hold a credential or an amount.
+     */
+    public fun `note`(`what`: kotlin.String)
+    
+    /**
      * Network. An error means nothing was sent.
      */
     @Throws(AsaneeException::class)
@@ -404,6 +409,11 @@ public expect open class Asanee: Disposable, AsaneeInterface {
      */
     @Throws(AsaneeException::class)
     public override fun `moveSats`(`from`: kotlin.String, `to`: kotlin.String, `amount`: kotlin.Long)
+    
+    /**
+     * Adds a line to the journal of the background search for income. Must not hold a credential or an amount.
+     */
+    public override fun `note`(`what`: kotlin.String)
     
     /**
      * Network. An error means nothing was sent.

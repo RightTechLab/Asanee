@@ -72,6 +72,7 @@ class AndroidPlatform(private val context: Context, private val watch: (Boolean)
         question?.takeIf { it.first === host && it.second.isActive }?.second?.resume(Auth.Refused)
     }
 
+    override val closingStopsNotices = false
     override val reduceMotion get() = !ValueAnimator.areAnimatorsEnabled()
 
     override suspend fun authenticate(reason: String): Auth {
