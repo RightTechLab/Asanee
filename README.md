@@ -2,6 +2,7 @@
 
 **English** | [ภาษาไทย](README.th.md)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-stable-orange?logo=rust)
 ![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin)
 ![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20Android-lightgrey)
@@ -112,3 +113,7 @@ The device scripts install the app as "Asanee Next" (`com.krittakrub.asanee.dev`
 ## Reporting bugs
 
 Please open an [issue](https://github.com/RightTechLab/Asanee/issues) with your device, the app version, and the steps that lead to the bug. Never post a password, a token or a wallet key.
+
+## License
+
+Asanee is released under the [MIT License](LICENSE). The IBM Plex Sans Thai font in the app is under the [SIL Open Font License](asanee-ffi/app/shared/FONTS-OFL.txt).
