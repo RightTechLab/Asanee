@@ -114,6 +114,10 @@ scripts/android-device.sh     # ติดตั้งลงเครื่อง
 
 เปิด [issue](https://github.com/RightTechLab/Asanee/issues) พร้อมบอกรุ่นเครื่อง เวอร์ชันแอป และขั้นตอนที่ทำให้เกิดบั๊ก ห้ามโพสต์รหัสผ่าน token หรือกุญแจกระเป๋า
 
+## ความเป็นส่วนตัว
+
+Asanee ไม่เก็บข้อมูลของผู้ใช้ และไม่มีเซิร์ฟเวอร์ของตัวเอง อ่าน[นโยบายความเป็นส่วนตัว](PRIVACY.md)
+
 ## License
 
 Asanee เผยแพร่ภายใต้ [MIT License](LICENSE) ส่วนฟอนต์ IBM Plex Sans Thai ในแอปอยู่ภายใต้ [SIL Open Font License](asanee-ffi/app/shared/FONTS-OFL.txt)
