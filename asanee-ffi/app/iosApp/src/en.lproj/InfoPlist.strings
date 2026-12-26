@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Asanee uses the camera to scan QR codes for payments and connections";
+"NSFaceIDUsageDescription" = "Asanee uses Face ID to open the app and confirm payments";

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page colour from the first frame, before Compose draws. -->
+    <style name="Theme.Asanee" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">#F08A4B</item>
+    </style>
+</resources>

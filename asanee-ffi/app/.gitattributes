@@ -1,0 +1,11 @@
+* text=auto
+
+*.sh text eol=lf
+*.bat text eol=crlf
+
+*.png binary
+
+kotlin text eol=lf
+
+asaneeFfi/src*/com/asanee/ffi/asanee_ffi.*.kt linguist-generated=true
+asaneeFfi/cinterop@ios/include/asanee_ffi.h linguist-generated=true

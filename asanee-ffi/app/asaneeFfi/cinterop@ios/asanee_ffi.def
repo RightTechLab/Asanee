@@ -1,0 +1,3 @@
+package = asanee_ffi.cinterop
+headers = asanee_ffi.h
+headerFilter = asanee_ffi.h

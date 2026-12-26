@@ -1,0 +1,60 @@
+package com.asanee.app
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import com.asanee.ffi.SecretStore
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Secrets encrypted with an AES key that never leaves the Android Keystore, stored as
+ * `iv:ciphertext` in private SharedPreferences.
+ */
+class KeystoreSecrets(context: Context) : SecretStore {
+    private val prefs = context.getSharedPreferences("asanee.secrets", Context.MODE_PRIVATE)
+
+    private val key: SecretKey by lazy {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(ALIAS, null) as SecretKey?) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(
+                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .build(),
+            )
+            generateKey()
+        }
+    }
+
+    override fun put(key: String, value: String) {
+        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, this@KeystoreSecrets.key) }
+        val sealed = cipher.doFinal(value.toByteArray())
+        save(prefs.edit().putString(key, b64(cipher.iv) + ":" + b64(sealed)))
+    }
+
+    override fun remove(key: String) = save(prefs.edit().remove(key))
+
+    /** On disk before the core records that it is. */
+    private fun save(change: SharedPreferences.Editor) = check(change.commit()) { "could not save the secrets" }
+
+    override fun get(key: String): String? = runCatching {
+        val (iv, sealed) = prefs.getString(key, null)?.split(':')?.takeIf { it.size == 2 } ?: return null
+        val cipher = Cipher.getInstance(TRANSFORM).apply {
+            init(Cipher.DECRYPT_MODE, this@KeystoreSecrets.key, GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
+        }
+        String(cipher.doFinal(Base64.decode(sealed, Base64.NO_WRAP)))
+    }.getOrNull()
+
+    private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
+
+    private companion object {
+        const val ALIAS = "asanee.secrets"
+        const val TRANSFORM = "AES/GCM/NoPadding"
+    }
+}
