@@ -114,6 +114,10 @@ The device scripts install the app as "Asanee Next" (`com.krittakrub.asanee.dev`
 
 Please open an [issue](https://github.com/RightTechLab/Asanee/issues) with your device, the app version, and the steps that lead to the bug. Never post a password, a token or a wallet key.
 
+## Privacy
+
+Asanee collects no data and has no server of its own. See the [Privacy Policy](PRIVACY.md).
+
 ## License
 
 Asanee is released under the [MIT License](LICENSE). The IBM Plex Sans Thai font in the app is under the [SIL Open Font License](asanee-ffi/app/shared/FONTS-OFL.txt).
