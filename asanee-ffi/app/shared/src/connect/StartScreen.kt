@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.asanee.ffi.Backend
 
-/** Off until it has been tried with a real wallet. Accounts already connected this way keep working. */
+/** Hidden until it has been tried with a real wallet. Accounts already connected this way keep working. */
 private const val NWC_ON = false
 
 private class Bubble(val x: Float, val y: Float, val r: Float, val color: Color)
@@ -65,7 +65,7 @@ fun StartScreen(app: AppState, screen: Screen.Start) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         fun choose(service: Backend) = app.edit<Screen.Start> { it.copy(service = service) }
                         Service(Glyph.Server, "LNbits", t("ล็อกอินบัญชีบนเซิร์ฟเวอร์ LNbits", "Log in to your account on an LNbits server"), screen.service == Backend.LNBITS) { choose(Backend.LNBITS) }
-                        Service(Glyph.Link, "Nostr Wallet Connect", if (NWC_ON) t("สแกน QR หรือวางลิงก์จากกระเป๋าอื่น", "Scan a QR or paste a link from another wallet") else t("ยังไม่เปิดให้ใช้", "Not available yet"), screen.service == Backend.NWC, NWC_ON) { choose(Backend.NWC) }
+                        if (NWC_ON) Service(Glyph.Link, "Nostr Wallet Connect", t("สแกน QR หรือวางลิงก์จากกระเป๋าอื่น", "Scan a QR or paste a link from another wallet"), screen.service == Backend.NWC) { choose(Backend.NWC) }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(Glyph.Info, 22, Palette.Dim, 2f)
@@ -87,21 +87,20 @@ fun StartScreen(app: AppState, screen: Screen.Start) {
 }
 
 @Composable
-private fun Service(glyph: Glyph, name: String, text: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Service(glyph: Glyph, name: String, text: String, on: Boolean, onClick: () -> Unit) {
     val edge = if (on) Palette.Accent else Palette.Edge
-    val ink = if (enabled) Palette.Text else Palette.Dim
     Row(
-        Modifier.fillMaxWidth().selectableTap(rounded(22), on, enabled, onClick).background(Palette.Card).border(1.5.dp, edge, rounded(22))
+        Modifier.fillMaxWidth().selectableTap(rounded(22), on, onClick).background(Palette.Card).border(1.5.dp, edge, rounded(22))
             .heightIn(min = 80.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(14.dp),
         Alignment.CenterVertically,
     ) {
-        Icon(glyph, 28, ink)
+        Icon(glyph, 28, Palette.Text)
         Column(Modifier.weight(1f)) {
-            Text(name, color = ink, style = type(17, Bold, 1.4f))
+            Text(name, color = Palette.Text, style = type(17, Bold, 1.4f))
             Text(text, color = Palette.Dim, style = type(14, line = 1.4f))
         }
-        if (enabled) Box(Modifier.size(22.dp).border(2.dp, edge, CircleShape), Alignment.Center) {
+        Box(Modifier.size(22.dp).border(2.dp, edge, CircleShape), Alignment.Center) {
             if (on) Box(Modifier.size(12.dp).background(Palette.Accent, CircleShape))
         }
     }

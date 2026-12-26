@@ -50,8 +50,8 @@ fun rounded(radius: Int) = RoundedCornerShape(radius.dp)
 fun Modifier.tap(shape: Shape, enabled: Boolean = true, label: String? = null, role: Role = Role.Button, onClick: () -> Unit) =
     clip(shape).clickable(enabled = enabled, onClickLabel = label, role = role, onClick = onClick)
 
-fun Modifier.selectableTap(shape: Shape, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
-    clip(shape).selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+fun Modifier.selectableTap(shape: Shape, on: Boolean, onClick: () -> Unit) =
+    clip(shape).selectable(selected = on, role = Role.RadioButton, onClick = onClick)
 
 fun Modifier.dashed(color: Color, radius: Int) = drawBehind {
     val w = 1.5.dp.toPx()
@@ -159,7 +159,7 @@ fun IconButton(glyph: Glyph, label: String, color: Color = Palette.Text, size: I
 fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val shape = rounded(24)
     Row(
-        modifier.selectableTap(shape, on, onClick = onClick)
+        modifier.selectableTap(shape, on, onClick)
             .background(if (on) Palette.Text else Color.Transparent)
             .border(1.dp, if (on) Palette.Text else Palette.Edge, shape)
             .heightIn(min = 48.dp)

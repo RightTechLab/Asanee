@@ -640,8 +640,8 @@ class FlowTest {
     }
 
     @Test
-    fun nwcCannotBeChosen() = phone(FakeCore()) {
-        tap("Nostr Wallet Connect")
+    fun nwcIsNotOffered() = phone(FakeCore()) {
+        lacks("Nostr Wallet Connect")
         tap("ต่อไป")
         assertIs<Screen.Server>(app.top)
     }
