@@ -104,7 +104,7 @@ scripts/ffi.sh build          # build the Rust libraries and Kotlin bindings (ne
 scripts/ffi.sh test           # cargo test, then Kotlin tests on the Android host JVM and an iOS simulator
 scripts/ui-test.sh            # Compose UI tests on an iOS simulator
 
-scripts/device.sh             # install on a connected iPhone or iPad
+scripts/device.sh             # install on a connected iPhone
 scripts/android-device.sh     # install on a connected Android device
 ```
 

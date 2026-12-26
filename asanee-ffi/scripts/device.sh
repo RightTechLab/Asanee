@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the iOS app and installs it on a connected iPhone or iPad as a separate app,
+# Builds the iOS app and installs it on a connected iPhone as a separate app,
 # "Asanee Next" (com.krittakrub.asanee.dev), so it sits beside the old Asanee (com.krittakrub.asanee) and never replaces
 # it or its data. The project files are changed only for the build and put back afterwards.
 # Usage: device.sh [--debug] [device UDID]   (default: the first connected physical device)

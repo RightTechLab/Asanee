@@ -104,7 +104,7 @@ scripts/ffi.sh build          # build ไลบรารี Rust และ Kotli
 scripts/ffi.sh test           # cargo test แล้วรันเทสต์ Kotlin บน Android host JVM และ iOS simulator
 scripts/ui-test.sh            # เทสต์ Compose UI บน iOS simulator
 
-scripts/device.sh             # ติดตั้งลง iPhone หรือ iPad ที่ต่ออยู่
+scripts/device.sh             # ติดตั้งลง iPhone ที่ต่ออยู่
 scripts/android-device.sh     # ติดตั้งลงเครื่อง Android ที่ต่ออยู่
 ```
 
