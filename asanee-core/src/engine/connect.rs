@@ -2,7 +2,7 @@
 
 use super::{Engine, link_key, token_key, wallet_key};
 use crate::http::authority;
-use crate::lnbits::{Challenge, Lnbits, LoggedIn, RemoteWallet, server_url};
+use crate::lnbits::{Challenge, Lnbits, LoggedIn, RemoteWallet, server_url, token_id};
 use crate::money::Msat;
 use crate::nwc::Link;
 use crate::secret::Secret;
@@ -105,8 +105,8 @@ impl Engine {
         Ok((Lnbits { http: &self.http, base: login.server.clone() }, token.clone(), login.password.clone()))
     }
 
-    /// Ends the login, and with it the password.
-    fn end_login(&self, ticket: &str) {
+    /// Ends the login, and with it the password. For a login that is through, or that the user gave up.
+    pub fn end_login(&self, ticket: &str) {
         self.login.lock().unwrap().take_if(|l| l.ticket == ticket);
     }
 
@@ -155,14 +155,44 @@ impl Engine {
             session_expired: false,
             active: true,
         };
-        self.secrets.put(&token_key(&account.id), &lasting_token(&api, session, password));
+        self.keep_token(&account, &lasting_token(&api, &session, password.as_ref()))?;
         self.secrets.put(&wallet_key(&account.id, LOOSE), &main.key);
         for w in &wallets {
             self.secrets.put(&wallet_key(&account.id, &w.id), &w.key);
         }
         self.store().connect(&account, &pockets)?;
         self.end_login(ticket);
+        self.cancel_leftovers(&account, &api, &session, password.as_ref());
         self.store().account(&account.id)
+    }
+
+    /// Puts a token in place of the account's last one, which is left to [`Engine::cancel_leftovers`].
+    fn keep_token(&self, account: &Account, token: &Secret) -> Result<()> {
+        let new = token_id(token);
+        let mut store = self.store();
+        if let Some(old) = self.secrets.get(&token_key(&account.id)).and_then(|t| token_id(&t)).filter(|old| Some(old) != new.as_ref()) {
+            store.add_leftover_token(&account.id, &account.url, &old)?;
+        }
+        // A token that was forgotten and pasted again is in use.
+        if let Some(new) = new {
+            store.forget_leftover_token(&account.id, &account.url, &new)?;
+        }
+        self.secrets.put(&token_key(&account.id), token);
+        Ok(())
+    }
+
+    /// Cancels the tokens this phone no longer has, on the server that made them. LNbits asks for the password, so only a
+    /// login can do it. What fails is left for the next one: the account works without it.
+    fn cancel_leftovers(&self, account: &Account, api: &Lnbits, session: &Secret, password: Option<&Secret>) {
+        let Some(password) = password else { return };
+        let left = self.store().leftover_tokens(&account.id, &account.url).unwrap_or_default();
+        if left.is_empty() || api.revoke_tokens(session, password, &left).is_err() {
+            return;
+        }
+        let mut store = self.store();
+        for id in left {
+            let _ = store.forget_leftover_token(&account.id, &account.url, &id);
+        }
     }
 
     /// The ticket must be a login to the same LNbits account.
@@ -179,8 +209,9 @@ impl Engine {
                 self.secrets.put(&wallet_key(&account.id, &w.id), &w.key);
             }
         }
-        self.secrets.put(&token_key(&account.id), &lasting_token(&api, session, password));
+        self.keep_token(&account, &lasting_token(&api, &session, password.as_ref()))?;
         self.end_login(ticket);
+        self.cancel_leftovers(&account, &api, &session, password.as_ref());
         let mut store = self.store();
         store.set_address_domain(&account.id, address_domain.as_deref())?;
         store.set_session_expired(&account.id, false)
@@ -237,6 +268,6 @@ fn address_domain(api: &Lnbits, main: &RemoteWallet, session: &Secret) -> Option
 
 /// Trades the login for a token that lasts and can do less. Without a password, or on a server
 /// that refuses, the login's own token has to do.
-fn lasting_token(api: &Lnbits, session: Secret, password: Option<Secret>) -> Secret {
-    password.and_then(|p| api.mint_token(&session, &p).ok()).unwrap_or(session)
+fn lasting_token(api: &Lnbits, session: &Secret, password: Option<&Secret>) -> Secret {
+    password.and_then(|p| api.mint_token(session, p).ok()).unwrap_or_else(|| session.clone())
 }

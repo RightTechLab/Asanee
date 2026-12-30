@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -154,7 +156,12 @@ fun AccountsSheet(app: AppState) {
 fun DisconnectSheet(app: AppState) {
     val account = app.account ?: return
     val lost = if (account.backend == Backend.NWC) t("แต่การแบ่งกระเป๋าในแอปนี้จะหายไป", "but the way you split it into pockets here will be lost.") else t("เชื่อมใหม่ได้ทุกเมื่อ", "and you can connect again any time.")
-    ConfirmSheet(app, t("เลิกเชื่อม${account.name}?", "Disconnect ${account.name}?"), t("เงินยังอยู่ที่ ${account.host} เหมือนเดิม $lost", "Your money stays at ${account.host}, $lost"), t("เลิกเชื่อม", "Disconnect"), t("เชื่อมไว้ก่อน", "Stay connected"), t("กำลังเลิกเชื่อม…", "Disconnecting…"), Work.Disconnect, app::disconnect)
+    // LNbits cancels a token only for the password, which the app does not keep.
+    val token = if (account.backend == Backend.NWC) "" else t(
+        "\n\nโทเคนของแอปยังใช้ได้ที่เซิร์ฟเวอร์ จนกว่าคุณจะเข้าสู่ระบบด้วยรหัสผ่านในเครื่องนี้อีกครั้ง ถ้าจะยกเลิกทันที ลบเองได้บนเว็บ LNbits ที่ Access Control List ชื่อ Asanee",
+        "\n\nThis app's token still works on the server until you log in with your password on this phone again. To cancel it now, delete it on the LNbits website, under Access Control List, Asanee.",
+    )
+    ConfirmSheet(app, t("เลิกเชื่อม${account.name}?", "Disconnect ${account.name}?"), t("เงินยังอยู่ที่ ${account.host} เหมือนเดิม $lost", "Your money stays at ${account.host}, $lost") + token, t("เลิกเชื่อม", "Disconnect"), t("เชื่อมไว้ก่อน", "Stay connected"), t("กำลังเลิกเชื่อม…", "Disconnecting…"), Work.Disconnect, app::disconnect)
 }
 
 @Composable
@@ -171,7 +178,8 @@ fun DeleteSheet(app: AppState) {
 @Composable
 private fun ConfirmSheet(app: AppState, title: String, text: String, yes: String, no: String, waiting: String, work: Work, onYes: () -> Unit) {
     BottomSheet(title, { app.sheet = null }, 16) {
-        Column {
+        // Large text must not push the buttons off the screen.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Text(title, style = type(21, Bold))
             Text(text, color = Palette.Dim)
         }

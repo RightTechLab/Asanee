@@ -17,7 +17,7 @@ pub use pockets::{AddressCheck, Invoice, PocketDraft};
 pub use sync::Income;
 
 use crate::http::{Deadlines, Http};
-use crate::lnbits::Lnbits;
+use crate::lnbits::{Lnbits, token_id};
 use crate::nwc::{self, Session};
 use crate::rate::{RateFeed, RateSource};
 use crate::secret::{Secret, SecretStore};
@@ -168,6 +168,11 @@ impl Engine {
 
     pub fn disconnect(&self, account: &str) -> Result<()> {
         let mut store = self.store();
+        // The server would take the token for up to a year more. The next login with a password cancels it.
+        if let Some(id) = self.secrets.get(&token_key(account)).and_then(|t| token_id(&t)) {
+            let url = store.account(account)?.url;
+            store.add_leftover_token(account, &url, &id)?;
+        }
         for key in [token_key(account), link_key(account), wallet_key(account, LOOSE)] {
             self.secrets.remove(&key);
         }

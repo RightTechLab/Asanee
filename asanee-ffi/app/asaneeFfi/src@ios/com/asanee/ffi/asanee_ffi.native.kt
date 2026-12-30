@@ -1358,6 +1358,8 @@ internal val UniffiVTableCallbackInterfaceSecretStoreUniffiByValue.`uniffiFree`:
 
 
 
+
+
 internal object UniffiLib {
     init {
             uniffiCallbackInterfaceSecretStore.register(this)
@@ -1420,6 +1422,15 @@ internal object UniffiLib {
         uniffiCallStatus: UniffiRustCallStatus,
     ): Double = asanee_ffi.cinterop.uniffi_asanee_ffi_fn_method_asanee_btc_thb(
         `ptr`,
+        uniffiCallStatus,
+    )
+    fun uniffi_asanee_ffi_fn_method_asanee_cancel_login(
+        `ptr`: Pointer?,
+        `ticket`: RustBufferByValue,
+        uniffiCallStatus: UniffiRustCallStatus,
+    ): Unit = asanee_ffi.cinterop.uniffi_asanee_ffi_fn_method_asanee_cancel_login(
+        `ptr`,
+        `ticket`,
         uniffiCallStatus,
     )
     fun uniffi_asanee_ffi_fn_method_asanee_check_address_name(
@@ -2142,6 +2153,9 @@ internal object UniffiLib {
     fun uniffi_asanee_ffi_checksum_method_asanee_btc_thb(
     ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_btc_thb(
     )
+    fun uniffi_asanee_ffi_checksum_method_asanee_cancel_login(
+    ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_cancel_login(
+    )
     fun uniffi_asanee_ffi_checksum_method_asanee_check_address_name(
     ): Short = asanee_ffi.cinterop.uniffi_asanee_ffi_checksum_method_asanee_check_address_name(
     )
@@ -2635,6 +2649,21 @@ public actual open class Asanee: Disposable, AsaneeInterface {
     }
 
     /**
+     * Drops a login that the user gave up, and its password. Waits for a `submit_code` that is under way.
+     */
+    public actual override fun `cancelLogin`(`ticket`: kotlin.String) {
+        callWithPointer {
+            uniffiRustCall { uniffiRustCallStatus ->
+                UniffiLib.uniffi_asanee_ffi_fn_method_asanee_cancel_login(
+                    it,
+                    FfiConverterString.lower(`ticket`),
+                    uniffiRustCallStatus,
+                )
+            }
+        }
+    }
+
+    /**
      * Network on LNbits.
      */
     @Throws(AsaneeException::class)
@@ -2715,7 +2744,8 @@ public actual open class Asanee: Disposable, AsaneeInterface {
     }
 
     /**
-     * Forgets the account and its credentials on this device. Money and wallets stay on the service.
+     * Forgets the account and its credentials on this device. Money and wallets stay on the service, and so does the
+     * LNbits token, until the next login to the same account with a password cancels it.
      */
     @Throws(AsaneeException::class)
     public actual override fun `disconnect`(`accountId`: kotlin.String) {

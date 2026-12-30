@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _};
 use serde_json::{Value, json};
 use url::Url;
 
@@ -179,14 +180,13 @@ impl Lnbits<'_> {
     /// still spend everything.
     pub fn mint_token(&self, session: &Secret, password: &Secret) -> Result<Secret> {
         let auth = Auth::Account(session);
-        let find = |lists: &Value| lists["access_control_list"].as_array()?.iter().find(|a| a["name"] == ACL_NAME).cloned();
         let put = |mut acl: Value| {
             acl["password"] = json!(password.expose());
             self.call(auth, "PUT", "/api/v1/auth/acl", Some(acl))
         };
-        let mut acl = match find(&self.call(auth, "GET", "/api/v1/auth/acl", None)?) {
+        let mut acl = match own_acl(&self.call(auth, "GET", "/api/v1/auth/acl", None)?) {
             Some(acl) => acl,
-            None => find(&put(json!({"id": "", "name": ACL_NAME}))?).ok_or_else(|| self.unreachable())?,
+            None => own_acl(&put(json!({"id": "", "name": ACL_NAME}))?).ok_or_else(|| self.unreachable())?,
         };
         for endpoint in acl["endpoints"].as_array_mut().into_iter().flatten() {
             let ours = matches!(endpoint["path"].as_str().map(|p| p.trim_end_matches('/')), Some("/api/v1/wallet" | "/api/v1/wallets"));
@@ -201,6 +201,18 @@ impl Lnbits<'_> {
             "password": password.expose(), "expiration_time_minutes": TOKEN_MINUTES});
         let token = self.call(auth, "POST", "/api/v1/auth/acl/token", Some(request))?;
         token["api_token"].as_str().map(Secret::new).ok_or_else(|| self.unreachable())
+    }
+
+    /// Cancels those of the tokens that the app made. One the user made and pasted is theirs, and other apps may use it.
+    pub fn revoke_tokens(&self, session: &Secret, password: &Secret, ids: &[String]) -> Result<()> {
+        let auth = Auth::Account(session);
+        let Some(acl) = own_acl(&self.call(auth, "GET", "/api/v1/auth/acl", None)?) else { return Ok(()) };
+        let listed = |id: &&String| acl["token_id_list"].as_array().is_some_and(|tokens| tokens.iter().any(|t| t["id"] == **id));
+        for id in ids.iter().filter(listed) {
+            let request = json!({"id": id, "acl_id": acl["id"], "password": password.expose()});
+            self.call(auth, "DELETE", "/api/v1/auth/acl/token", Some(request))?;
+        }
+        Ok(())
     }
 
     pub fn enable_addresses(&self, token: &Secret) -> Result<()> {
@@ -340,6 +352,17 @@ impl Lnbits<'_> {
         };
         Ok((list.iter().filter(|p| p["status"] == "success").filter_map(read).collect(), list.len() == PAGE))
     }
+}
+
+fn own_acl(lists: &Value) -> Option<Value> {
+    lists["access_control_list"].as_array()?.iter().find(|a| a["name"] == ACL_NAME).cloned()
+}
+
+/// What LNbits lists an access token by, which gives no access itself. The token of a login has none.
+pub fn token_id(token: &Secret) -> Option<String> {
+    let claims = BASE64_URL_SAFE_NO_PAD.decode(token.expose().split('.').nth(1)?).ok()?;
+    let claims: Value = serde_json::from_slice(&claims).ok()?;
+    claims["api_token_id"].as_str().filter(|id| !id.is_empty()).map(str::to_string)
 }
 
 fn read_wallet(w: &Value) -> Option<RemoteWallet> {

@@ -7,7 +7,7 @@ use asanee_core::money::Msat;
 use asanee_core::secret::Secret;
 use asanee_core::store::LOOSE;
 use asanee_core::Error;
-use common::lnbits::{COOKIE, FakeLnbits, LIMITED, OnPay, PASSWORD, SESSION, USER};
+use common::lnbits::{COOKIE, FakeLnbits, OnPay, PASSWORD, SESSION, USER, api_token};
 use common::{Phone, bill, hash_of};
 
 fn log_in(app: &Engine, server: &FakeLnbits) -> String {
@@ -84,7 +84,8 @@ fn the_kept_token_is_the_limited_one_when_the_server_can_make_it() {
         server.with(|s| s.can_mint = can_mint);
         connected(&phone.open(), &server);
         let kept: Vec<String> = phone.keychain.0.lock().unwrap().values().cloned().collect();
-        assert_eq!((kept.contains(&LIMITED.to_string()), kept.contains(&SESSION.to_string())), (can_mint, !can_mint));
+        let limited = |k: &String| k.ends_with(".signature-secret");
+        assert_eq!((kept.iter().any(limited), kept.contains(&SESSION.to_string())), (can_mint, !can_mint));
         if can_mint {
             let acl = server.with(|s| s.acl.clone()).unwrap();
             let open: Vec<_> = acl["endpoints"].as_array().unwrap().iter().filter(|e| e["read"] == true || e["write"] == true).map(|e| e["path"].clone()).collect();
@@ -170,6 +171,73 @@ fn disconnect_forgets_the_credentials_and_leaves_the_wallets() {
     assert!(phone.keychain.0.lock().unwrap().is_empty());
     assert_eq!(app.snapshot(), Ok(None));
     assert_eq!(server.with(|s| s.wallets.len()), 3);
+}
+
+/// The API tokens the server still takes, without the session of the login itself.
+fn working_tokens(server: &FakeLnbits) -> Vec<String> {
+    server.with(|s| s.tokens.iter().filter(|t| *t != SESSION).cloned().collect())
+}
+
+fn kept_token(phone: &Phone) -> Option<String> {
+    phone.keychain.0.lock().unwrap().get("asanee.wallet1.token").cloned()
+}
+
+#[test]
+fn a_login_cancels_the_token_of_the_one_before() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    let first = kept_token(&phone).unwrap();
+
+    app.renew_session("wallet1", &log_in(&app, &server)).unwrap();
+    let second = kept_token(&phone).unwrap();
+    assert_ne!(first, second);
+    assert_eq!(working_tokens(&server), [second]);
+
+    app.disconnect("wallet1").unwrap();
+    assert_eq!(working_tokens(&server).len(), 1, "cancelling it takes the password");
+    drop(app);
+    connected(&phone.open(), &server);
+    assert_eq!(working_tokens(&server), [kept_token(&phone).unwrap()]);
+}
+
+#[test]
+fn a_token_that_could_not_be_cancelled_is_cancelled_by_the_next_login() {
+    let (server, phone) = (FakeLnbits::new(), Phone::new());
+    let app = phone.open();
+    connected(&app, &server);
+    server.with(|s| s.cut = vec!["DELETE /api/v1/auth/acl/token"]);
+    app.renew_session("wallet1", &log_in(&app, &server)).unwrap();
+    assert_eq!(working_tokens(&server).len(), 2);
+    server.with(|s| s.cut.clear());
+    app.renew_session("wallet1", &log_in(&app, &server)).unwrap();
+    assert_eq!(working_tokens(&server), [kept_token(&phone).unwrap()]);
+}
+
+#[test]
+fn a_token_of_another_phone_or_of_the_user_is_never_cancelled() {
+    let (server, phone, other) = (FakeLnbits::new(), Phone::new(), Phone::new());
+    connected(&other.open(), &server);
+    let mine = api_token("made-by-hand");
+    server.with(|s| s.tokens.push(mine.clone()));
+    let app = phone.open();
+    let ticket = app.use_token(&server.url(), Secret::new(mine.as_str())).unwrap();
+    app.finish_import(&ticket, &[]).unwrap();
+
+    app.renew_session("wallet1", &log_in(&app, &server)).unwrap();
+    let working = working_tokens(&server);
+    assert_eq!(working.len(), 3);
+    assert!(working.contains(&mine) && working.contains(&kept_token(&other).unwrap()));
+}
+
+#[test]
+fn a_login_given_up_is_over() {
+    let (server, app) = (FakeLnbits::new(), Phone::new().open());
+    let LoginStep::NeedsCode { ticket } = app.login(&server.url(), USER, Secret::new(PASSWORD)).unwrap() else { panic!() };
+    app.end_login("another");
+    assert_eq!(app.submit_code(&ticket, "123456"), Ok(()));
+    app.end_login(&ticket);
+    assert_eq!(app.import_preview(&ticket), Err(Error::CodeExpired));
 }
 
 #[test]
@@ -419,7 +487,7 @@ fn a_ledger_of_the_first_version_is_brought_up_to_date() {
     let before = app.snapshot().unwrap();
     drop(app);
     let db = rusqlite::Connection::open(&phone.path).unwrap();
-    db.execute_batch("DROP TABLE wallet_attempt; DROP TABLE journal; PRAGMA user_version = 1;").unwrap();
+    db.execute_batch("DROP TABLE wallet_attempt; DROP TABLE journal; DROP TABLE leftover_token; PRAGMA user_version = 1;").unwrap();
     drop(db);
     let app = phone.open();
     assert_eq!(app.snapshot().unwrap(), before);

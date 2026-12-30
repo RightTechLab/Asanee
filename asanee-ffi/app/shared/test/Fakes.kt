@@ -125,6 +125,7 @@ class FakeCore(vararg start: Book) : AsaneeInterface {
     }
     override fun submitCode(ticket: String, code: String) = call("submitCode")
     override fun useToken(server: String, token: String): String { call("useToken"); return "ticket" }
+    override fun cancelLogin(ticket: String) = call("cancelLogin")
     override fun importPreview(ticket: String) = ImportPreview(
         ImportWallet("main", "LNbits wallet", 60_000),
         lnbitsBook().pockets.map { ImportWallet(it.id, it.name, it.balance) } + ImportWallet("x", "ทดสอบ", 1_200),

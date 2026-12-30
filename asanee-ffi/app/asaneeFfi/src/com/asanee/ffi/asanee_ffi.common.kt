@@ -131,6 +131,11 @@ public interface AsaneeInterface {
     public fun `btcThb`(): kotlin.Double
     
     /**
+     * Drops a login that the user gave up, and its password. Waits for a `submit_code` that is under way.
+     */
+    public fun `cancelLogin`(`ticket`: kotlin.String)
+    
+    /**
      * Network on LNbits.
      */
     @Throws(AsaneeException::class)
@@ -161,7 +166,8 @@ public interface AsaneeInterface {
     public fun `deletePocket`(`pocketId`: kotlin.String)
     
     /**
-     * Forgets the account and its credentials on this device. Money and wallets stay on the service.
+     * Forgets the account and its credentials on this device. Money and wallets stay on the service, and so does the
+     * LNbits token, until the next login to the same account with a password cancels it.
      */
     @Throws(AsaneeException::class)
     public fun `disconnect`(`accountId`: kotlin.String)
@@ -330,6 +336,11 @@ public expect open class Asanee: Disposable, AsaneeInterface {
     public override fun `btcThb`(): kotlin.Double
     
     /**
+     * Drops a login that the user gave up, and its password. Waits for a `submit_code` that is under way.
+     */
+    public override fun `cancelLogin`(`ticket`: kotlin.String)
+    
+    /**
      * Network on LNbits.
      */
     @Throws(AsaneeException::class)
@@ -360,7 +371,8 @@ public expect open class Asanee: Disposable, AsaneeInterface {
     public override fun `deletePocket`(`pocketId`: kotlin.String)
     
     /**
-     * Forgets the account and its credentials on this device. Money and wallets stay on the service.
+     * Forgets the account and its credentials on this device. Money and wallets stay on the service, and so does the
+     * LNbits token, until the next login to the same account with a password cancels it.
      */
     @Throws(AsaneeException::class)
     public override fun `disconnect`(`accountId`: kotlin.String)

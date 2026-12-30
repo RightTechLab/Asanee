@@ -73,6 +73,39 @@ class FlowTest {
     }
 
     @Test
+    fun leavingALoginCancelsIt() = phone(FakeCore()) {
+        signIn()
+        assertIs<Screen.Code>(app.top)
+        assertFalse("cancelLogin" in core.calls)
+        app.back()
+        assertIs<Screen.Login>(app.top)
+        assertEquals(1, core.calls.count { it == "cancelLogin" })
+    }
+
+    @Test
+    fun aLoginAnsweredAfterLeavingIsCancelled() = phone(FakeCore()) {
+        app.push(Screen.Login("https://lnbits.example.com", username = "somchai", password = "example-pass"))
+        net.held = true
+        app.login()
+        app.back()
+        net.release()
+        ui.waitForIdle()
+        assertIs<Screen.Login>(app.top)
+        assertTrue("cancelLogin" in core.calls)
+    }
+
+    @Test
+    fun aFinishedLoginIsNotCancelled() = phone(FakeCore()) {
+        signIn()
+        type("ใส่รหัส 6 หลัก", "482913")
+        tap("ยืนยัน")
+        tap("นำเข้า 6 กระเป๋า")
+        sees("เชื่อมต่อแล้ว")
+        app.back()
+        assertFalse("cancelLogin" in core.calls)
+    }
+
+    @Test
     fun wrongPasswordStaysOnTheForm() = phone(FakeCore().apply { errors["login"] = AsaneeException.WrongPassword() }) {
         signIn()
         sees("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูก")

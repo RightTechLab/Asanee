@@ -46,7 +46,8 @@ impl Asanee {
     pub fn activate(&self, account_id: String) -> Result<()> {
         Ok(self.engine.activate(&account_id)?)
     }
-    /// Forgets the account and its credentials on this device. Money and wallets stay on the service.
+    /// Forgets the account and its credentials on this device. Money and wallets stay on the service, and so does the
+    /// LNbits token, until the next login to the same account with a password cancels it.
     pub fn disconnect(&self, account_id: String) -> Result<()> {
         Ok(self.engine.disconnect(&account_id)?)
     }
@@ -66,6 +67,10 @@ impl Asanee {
     /// Network. Returns a ready ticket.
     pub fn use_token(&self, server: String, token: String) -> Result<String> {
         Ok(self.engine.use_token(&server, Secret::new(token))?)
+    }
+    /// Drops a login that the user gave up, and its password. Waits for a `submit_code` that is under way.
+    pub fn cancel_login(&self, ticket: String) {
+        self.engine.end_login(&ticket);
     }
     /// Network.
     pub fn import_preview(&self, ticket: String) -> Result<ImportPreview> {
