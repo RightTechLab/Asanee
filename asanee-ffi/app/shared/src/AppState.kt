@@ -88,6 +88,8 @@ class AppState(
         private set
 
     private val reloading = Mutex()
+    /** The login under way. The core keeps its password until the login is through or cancelled. */
+    private var loginTicket: String? = null
 
     init {
         speak(prefs.language)
@@ -151,6 +153,8 @@ class AppState(
                 stack = stack.dropLast(1)
                 // Money may have come in while the address was on screen, and nothing else would say so.
                 if (screen is Screen.Receive || screen is Screen.Invoice) refresh()
+                // Only these two can still go on with it.
+                if (stack.none { it is Screen.Code || it is Screen.Import }) loginTicket?.let(::cancelLogin)
             }
         }
     }
@@ -315,13 +319,14 @@ class AppState(
 
     /**
      * Shows the waiting screen over the form while `work` runs. Then the form is on top again for `done` or `failed`,
-     * which returns false to leave the error to the failure screen.
+     * which returns false to leave the error to the failure screen. `late` gets an answer that came after the user left.
      */
     private fun <T> connect(
         service: Backend,
         host: String,
         work: () -> T,
         failed: (Throwable) -> Boolean = { false },
+        late: (T) -> Unit = {},
         done: suspend (T) -> Unit,
     ) {
         val wait = Screen.Connecting(service)
@@ -330,6 +335,7 @@ class AppState(
         scope.launch {
             val result = ask(work)
             if (top !== wait) {
+                result.onSuccess(late)
                 reload()
                 // Cancelled too late: the first account exists, so there is a home to show.
                 if (snapshot != null && stack.first() is Screen.Start) return@launch connected()
@@ -367,6 +373,16 @@ class AppState(
         connect(Backend.LNBITS, bareHost(typed), { core.checkServer(typed) }) { push(Screen.Login(it)) }
     }
 
+    private fun cancelLogin(ticket: String) {
+        if (loginTicket == ticket) loginTicket = null
+        scope.launch { ask { core.cancelLogin(ticket) } }
+    }
+
+    private val LoginStep.ticketId get() = when (this) {
+        is LoginStep.NeedsCode -> ticket
+        is LoginStep.Ready -> ticket
+    }
+
     fun login() {
         val form = top as? Screen.Login ?: return
         if (form.username.isBlank() || form.password.isEmpty()) return
@@ -382,7 +398,9 @@ class AppState(
                 }
                 true
             },
+            late = { cancelLogin(it.ticketId) },
         ) { step ->
+            loginTicket = step.ticketId
             replaceTop(form.copy(password = "", problem = null))
             when (step) {
                 is LoginStep.NeedsCode -> push(Screen.Code(form.server, form.renews, step.ticket))
@@ -420,7 +438,11 @@ class AppState(
             failed = { error ->
                 (error is AsaneeException.TokenRefused).also { if (it) replaceTop(form.copy(refused = true)) }
             },
-        ) { signedIn(form.server, form.renews, it) }
+            late = ::cancelLogin,
+        ) {
+            loginTicket = it
+            signedIn(form.server, form.renews, it)
+        }
     }
 
     private fun signedIn(server: String, renews: String?, ticket: String) {
@@ -430,6 +452,7 @@ class AppState(
     }
 
     private suspend fun renewed() {
+        loginTicket = null
         reload()
         home()
         refresh()
@@ -451,6 +474,7 @@ class AppState(
     }
 
     private suspend fun connected() {
+        loginTicket = null
         reload()
         stack = listOf(Screen.Connected)
         refresh()

@@ -179,6 +179,8 @@ RustBuffer uniffi_asanee_ffi_fn_method_asanee_address_qr_text(void * ptr, RustBu
 );
 double uniffi_asanee_ffi_fn_method_asanee_btc_thb(void * ptr, UniffiRustCallStatus *_Nonnull out_status
 );
+void uniffi_asanee_ffi_fn_method_asanee_cancel_login(void * ptr, RustBuffer ticket, UniffiRustCallStatus *_Nonnull out_status
+);
 RustBuffer uniffi_asanee_ffi_fn_method_asanee_check_address_name(void * ptr, RustBuffer name, UniffiRustCallStatus *_Nonnull out_status
 );
 RustBuffer uniffi_asanee_ffi_fn_method_asanee_check_server(void * ptr, RustBuffer address, UniffiRustCallStatus *_Nonnull out_status
@@ -380,6 +382,9 @@ int16_t uniffi_asanee_ffi_checksum_method_asanee_address_qr_text(void
     
 );
 int16_t uniffi_asanee_ffi_checksum_method_asanee_btc_thb(void
+    
+);
+int16_t uniffi_asanee_ffi_checksum_method_asanee_cancel_login(void
     
 );
 int16_t uniffi_asanee_ffi_checksum_method_asanee_check_address_name(void

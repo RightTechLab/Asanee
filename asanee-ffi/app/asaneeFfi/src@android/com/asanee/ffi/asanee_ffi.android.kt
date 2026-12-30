@@ -1080,6 +1080,8 @@ internal typealias UniffiVTableCallbackInterfaceSecretStoreUniffiByValue = Uniff
 
 
 
+
+
 @Synchronized
 private fun findLibraryName(componentName: String): String {
     val libOverride = System.getProperty("uniffi.component.$componentName.libraryOverride")
@@ -1137,6 +1139,9 @@ internal object IntegrityCheckingUniffiLib : Library {
         if (uniffi_asanee_ffi_checksum_method_asanee_btc_thb() != 16942.toShort()) {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
+        if (uniffi_asanee_ffi_checksum_method_asanee_cancel_login() != 13552.toShort()) {
+            throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+        }
         if (uniffi_asanee_ffi_checksum_method_asanee_check_address_name() != 48474.toShort()) {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
@@ -1152,7 +1157,7 @@ internal object IntegrityCheckingUniffiLib : Library {
         if (uniffi_asanee_ffi_checksum_method_asanee_delete_pocket() != 19738.toShort()) {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
-        if (uniffi_asanee_ffi_checksum_method_asanee_disconnect() != 40827.toShort()) {
+        if (uniffi_asanee_ffi_checksum_method_asanee_disconnect() != 41813.toShort()) {
             throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
         }
         if (uniffi_asanee_ffi_checksum_method_asanee_finish_import() != 26813.toShort()) {
@@ -1253,6 +1258,9 @@ internal object IntegrityCheckingUniffiLib : Library {
     ): Short
     @JvmStatic
     external fun uniffi_asanee_ffi_checksum_method_asanee_btc_thb(
+    ): Short
+    @JvmStatic
+    external fun uniffi_asanee_ffi_checksum_method_asanee_cancel_login(
     ): Short
     @JvmStatic
     external fun uniffi_asanee_ffi_checksum_method_asanee_check_address_name(
@@ -1408,6 +1416,12 @@ internal object UniffiLib : Library {
         `ptr`: Pointer?,
         uniffiCallStatus: UniffiRustCallStatus,
     ): Double
+    @JvmStatic
+    external fun uniffi_asanee_ffi_fn_method_asanee_cancel_login(
+        `ptr`: Pointer?,
+        `ticket`: RustBufferByValue,
+        uniffiCallStatus: UniffiRustCallStatus,
+    ): Unit
     @JvmStatic
     external fun uniffi_asanee_ffi_fn_method_asanee_check_address_name(
         `ptr`: Pointer?,
@@ -2303,6 +2317,21 @@ public actual open class Asanee: Disposable, AsaneeInterface {
     }
 
     /**
+     * Drops a login that the user gave up, and its password. Waits for a `submit_code` that is under way.
+     */
+    public actual override fun `cancelLogin`(`ticket`: kotlin.String) {
+        callWithPointer {
+            uniffiRustCall { uniffiRustCallStatus ->
+                UniffiLib.uniffi_asanee_ffi_fn_method_asanee_cancel_login(
+                    it,
+                    FfiConverterString.lower(`ticket`),
+                    uniffiRustCallStatus,
+                )
+            }
+        }
+    }
+
+    /**
      * Network on LNbits.
      */
     @Throws(AsaneeException::class)
@@ -2383,7 +2412,8 @@ public actual open class Asanee: Disposable, AsaneeInterface {
     }
 
     /**
-     * Forgets the account and its credentials on this device. Money and wallets stay on the service.
+     * Forgets the account and its credentials on this device. Money and wallets stay on the service, and so does the
+     * LNbits token, until the next login to the same account with a password cancels it.
      */
     @Throws(AsaneeException::class)
     public actual override fun `disconnect`(`accountId`: kotlin.String) {

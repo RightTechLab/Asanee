@@ -21,7 +21,7 @@ use crate::{Error, Result};
 /// The pocket id of money that is in no pocket.
 pub const LOOSE: &str = "loose";
 
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 /// Lines the journal keeps: some days of looking.
 const JOURNAL_LINES: i64 = 1_000;
 
@@ -43,6 +43,9 @@ impl Store {
         }
         if version < 2 {
             tx.execute_batch(include_str!("schema_2.sql"))?;
+        }
+        if version < 3 {
+            tx.execute_batch(include_str!("schema_3.sql"))?;
         }
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         // The app died while sending, so the payment may have left.

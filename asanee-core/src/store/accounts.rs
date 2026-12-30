@@ -275,6 +275,21 @@ impl Store {
         Ok(())
     }
 
+    pub fn leftover_tokens(&self, account: &str, url: &str) -> Result<Vec<String>> {
+        let mut query = self.conn.prepare_cached("SELECT id FROM leftover_token WHERE account = ?1 AND url = ?2")?;
+        Ok(query.query_map((account, url), |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn add_leftover_token(&mut self, account: &str, url: &str, id: &str) -> Result<()> {
+        self.conn.execute("INSERT OR IGNORE INTO leftover_token (account, url, id) VALUES (?1, ?2, ?3)", (account, url, id))?;
+        Ok(())
+    }
+
+    pub fn forget_leftover_token(&mut self, account: &str, url: &str, id: &str) -> Result<()> {
+        self.conn.execute("DELETE FROM leftover_token WHERE account = ?1 AND url = ?2 AND id = ?3", (account, url, id))?;
+        Ok(())
+    }
+
     /// Everything but the balance.
     pub fn edit_pocket(&mut self, account: &str, p: &Pocket) -> Result<()> {
         self.conn.execute(

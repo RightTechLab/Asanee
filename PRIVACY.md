@@ -4,7 +4,7 @@
 
 ## ภาษาไทย
 
-มีผลตั้งแต่ 26 ธันวาคม 2026 ใช้กับแอป Asanee (อัสนี) เวอร์ชัน 2 ขึ้นไป บน iPhone และ Android
+มีผลตั้งแต่ 30 ธันวาคม 2026 ใช้กับแอป Asanee (อัสนี) เวอร์ชัน 2 ขึ้นไป บน iPhone และ Android
 
 **สรุปสั้น ๆ** ผู้พัฒนา Asanee ไม่ได้เก็บข้อมูลของคุณ แอปไม่มีโฆษณา ไม่มีเครื่องมือวิเคราะห์หรือติดตาม และไม่มีเซิร์ฟเวอร์ของ Asanee ข้อมูลอยู่ในเครื่องของคุณ และบนเซิร์ฟเวอร์ LNbits ที่คุณเลือกเชื่อมต่อ
 
@@ -32,9 +32,9 @@
 
 ### การลบข้อมูล
 
-- **ยกเลิกการเชื่อมต่อบัญชีในแอป** จะลบข้อมูลเข้าสู่ระบบ กระเป๋า และประวัติของบัญชีนั้นออกจากเครื่อง บันทึกการตรวจเงินเข้า และรหัสอ้างอิงของรายการที่เคยจ่ายซึ่งใช้กันการจ่ายซ้ำ อาจยังอยู่จนกว่าจะลบแอป
+- **ยกเลิกการเชื่อมต่อบัญชีในแอป** จะลบข้อมูลเข้าสู่ระบบ กระเป๋า และประวัติของบัญชีนั้นออกจากเครื่อง บันทึกการตรวจเงินเข้า รหัสอ้างอิงของรายการที่เคยจ่ายซึ่งใช้กันการจ่ายซ้ำ และรหัสอ้างอิงของบัญชีและโทเคนเดิมพร้อมที่อยู่เซิร์ฟเวอร์ซึ่งใช้ยกเลิกโทเคนภายหลัง อาจยังอยู่จนกว่าจะลบแอป รหัสเหล่านี้ใช้เข้าถึงเงินไม่ได้
 - **ลบแอป** จะลบข้อมูลของแอปออกจากเครื่อง iPhone อาจเก็บข้อมูลเข้าสู่ระบบไว้ใน Keychain หลังลบแอป ถ้าติดตั้งใหม่ แอปจะล้างของเก่าทิ้งตอนเริ่มใช้ ถ้าไม่อยากให้เหลือ ให้ยกเลิกการเชื่อมต่อบัญชีก่อนลบแอป
-- **ข้อมูลบนเซิร์ฟเวอร์ LNbits** ไม่ถูกลบไปด้วย รวมถึงโทเคนที่แอปสร้างไว้ ซึ่งมีอายุไม่เกินหนึ่งปี คุณยกเลิกโทเคนได้ใน LNbits หรือติดต่อผู้ดูแลเซิร์ฟเวอร์
+- **ข้อมูลบนเซิร์ฟเวอร์ LNbits** ไม่ถูกลบไปด้วย รวมถึงโทเคนที่แอปสร้างไว้ ซึ่งมีอายุไม่เกินหนึ่งปี แอปจะยกเลิกโทเคนเดิมเมื่อคุณเข้าสู่ระบบบัญชีเดิมด้วยรหัสผ่านในเครื่องเดิมอีกครั้ง หรือคุณยกเลิกเองได้ใน LNbits หรือติดต่อผู้ดูแลเซิร์ฟเวอร์
 
 ### รุ่นทดสอบและการแจ้งปัญหา
 
@@ -48,7 +48,7 @@
 
 ## English
 
-Effective December 26, 2026. This covers version 2 and later of the Asanee app on iPhone and Android.
+Effective December 30, 2026. This covers version 2 and later of the Asanee app on iPhone and Android.
 
 **In short.** The developers of Asanee do not collect your data. The app has no ads, no analytics and no tracking, and there is no Asanee server. Your data is on your device and on the LNbits server you choose to connect to.
 
@@ -76,9 +76,9 @@ These services see your IP address, as any website you open does.
 
 ### Deleting your data
 
-- **Disconnecting an account in the app** removes its login details, pockets and history from the device. The log of checks, and the reference codes of past payments that guard against paying twice, may stay until you delete the app.
+- **Disconnecting an account in the app** removes its login details, pockets and history from the device. The log of checks, the reference codes of past payments that guard against paying twice, and the reference codes of the account and its old token with the server's address, used to cancel that token later, may stay until you delete the app. None of these can reach your money.
 - **Deleting the app** removes its data from the device. An iPhone may keep login details in the Keychain after that. If you install the app again, it clears them when it starts. To leave nothing behind, disconnect your accounts before you delete the app.
-- **Data on the LNbits server** is not deleted with it. That includes the token the app made, which lasts up to one year. You can revoke it in LNbits, or ask whoever runs the server.
+- **Data on the LNbits server** is not deleted with it. That includes the token the app made, which lasts up to one year. The app cancels its old token when you log in to the same account with your password on the same device again. You can also revoke it in LNbits, or ask whoever runs the server.
 
 ### Test versions and reports
 

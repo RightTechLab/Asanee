@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _};
 use mockito::{Matcher, Server, ServerGuard};
 use serde_json::{Value, json};
 
@@ -11,8 +12,13 @@ use super::{Says, hash_of, invoice, msat_of, now};
 pub const USER: &str = "somchai";
 pub const PASSWORD: &str = "hunter2-very-secret";
 pub const SESSION: &str = "session-token-secret";
-pub const LIMITED: &str = "limited-token-secret";
 pub const COOKIE: &str = "challenge-cookie-secret";
+
+/// A JWT, as LNbits makes them.
+pub fn api_token(id: &str) -> String {
+    let part = |json: Value| BASE64_URL_SAFE_NO_PAD.encode(json.to_string());
+    format!("{}.{}.signature-secret", part(json!({"alg": "HS256", "typ": "JWT"})), part(json!({"sub": USER, "api_token_id": id})))
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum OnPay {
@@ -162,6 +168,7 @@ impl State {
                 acl.as_object_mut().unwrap().remove("password");
                 if acl["id"] == "" {
                     acl["id"] = json!("acl1");
+                    acl["token_id_list"] = json!([]);
                     let paths = ["/api/v1/auth", "/api/v1/wallet", "/api/v1/wallets", "/api/v1/payments"];
                     acl["endpoints"] = paths.iter().map(|p| json!({"path": p, "name": p, "read": false, "write": false})).collect();
                 }
@@ -169,8 +176,22 @@ impl State {
                 (200, json!({"id": "u", "access_control_list": [self.acl]}))
             }
             ("POST", ["api", "v1", "auth", "acl", "token"]) => {
-                self.tokens.push(LIMITED.into());
-                (200, json!({"id": "t", "api_token": LIMITED}))
+                self.next += 1;
+                let id = format!("token{}", self.next);
+                let token = api_token(&id);
+                self.tokens.push(token.clone());
+                let tokens = &mut self.acl.as_mut().unwrap()["token_id_list"];
+                tokens.as_array_mut().unwrap().push(json!({"id": id, "name": body["token_name"]}));
+                (200, json!({"id": id, "api_token": token}))
+            }
+            ("DELETE", ["api", "v1", "auth", "acl", "token"]) => {
+                if body["password"] != PASSWORD || body["acl_id"] != "acl1" {
+                    return denied;
+                }
+                let gone = body["id"].as_str().unwrap();
+                self.tokens.retain(|t| *t != api_token(gone));
+                self.acl.as_mut().unwrap()["token_id_list"].as_array_mut().unwrap().retain(|t| t["id"] != gone);
+                (200, Value::Null)
             }
             ("PUT", ["api", "v1", "extension", "lnurlp", "enable"]) if bearer == SESSION => {
                 self.addresses_enabled = true;
